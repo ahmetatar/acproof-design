@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { FwError, git, hashFile, lockProblems, recordWrites, tmd } from './fw.js';
+import { AcproofError, git, hashFile, lockProblems, recordWrites, tmd } from './acproof.js';
 import { CSS_FILE, SPECIMEN_FILE, SWIFTUI_FILE, css, specimen, swiftui } from './generate.js';
 import { TEXT_STYLE_SIZES, contrastRatio, loadTokens } from './tokens.js';
 
@@ -9,12 +9,12 @@ import { TEXT_STYLE_SIZES, contrastRatio, loadTokens } from './tokens.js';
  *   <dir>/DESIGN.md     intent, outputs, contrast pairs, forbidden raw values, allowed exceptions
  *   <dir>/tokens.json   the tokens (W3C DTCG), the only source of colors, type, spacing, radius
  *   <dir>/specimen.html every token on one page (generated)
- *   <dir>/lock.json     sha256 of DESIGN.md, tokens.json and every generated file (fw design approve)
+ *   <dir>/lock.json     sha256 of DESIGN.md, tokens.json and every generated file (acproof design approve)
  *
- * Code for each target in ## Outputs is generated from tokens.json (fw design build), never written by hand.
+ * Code for each target in ## Outputs is generated from tokens.json (acproof design build), never written by hand.
  */
 
-/** @typedef {any} Project fw's project (its src/lib/project.js) */
+/** @typedef {any} Project acproof's project (its src/lib/project.js) */
 
 /** The design system's folder when config.json does not say ("extensions": { "design": { "dir": ... } }). */
 export const DEFAULT_DIR = 'docs/design';
@@ -37,12 +37,12 @@ export function designDir(project) {
 export function checkDir(dir) {
   const clean = typeof dir === 'string' ? dir.trim().replace(/\/+$/, '') : '';
   if (!clean || clean.startsWith('/') || clean.split('/').includes('..')) {
-    throw new FwError(`the design system's folder ("dir" of the design extension in .feature-workflow/config.json) is a folder in the repository, such as "${DEFAULT_DIR}"; it is ${JSON.stringify(dir)}.`);
+    throw new AcproofError(`the design system's folder ("dir" of the design extension in .acproof/config.json) is a folder in the repository, such as "${DEFAULT_DIR}"; it is ${JSON.stringify(dir)}.`);
   }
   return clean;
 }
 
-/** Targets fw can generate code for: name → { file in the output folder, generator, default forbidden patterns }. */
+/** Targets acproof can generate code for: name → { file in the output folder, generator, default forbidden patterns }. */
 export const TARGETS = {
   swiftui: {
     file: SWIFTUI_FILE,
@@ -73,7 +73,7 @@ export const TARGETS = {
 let schema = null;
 
 /**
- * DESIGN.md's typed-markdown schema (`fw card design`), built once.
+ * DESIGN.md's typed-markdown schema (`acproof card design`), built once.
  * @returns {any}
  */
 export function designSchema() {
@@ -116,9 +116,9 @@ export function designPaths(dir) {
 }
 
 /**
- * DESIGN.md, read with typed-markdown against the design schema (`fw card design`):
+ * DESIGN.md, read with typed-markdown against the design schema (`acproof card design`):
  *   ## Intent     what the design is for, in the human's words
- *   ## Outputs    - **<target>:** `<folder>`        (one per target fw generates for)
+ *   ## Outputs    - **<target>:** `<folder>`        (one per target acproof generates for)
  *   ## Contrast   | Text | Surface | Min |          (a text color token on a surface token, the minimum WCAG ratio)
  *   ## Forbidden  | Files | Pattern | Why |         (raw values the code must not use; a | in a pattern is \|)
  *   ## Allowed    | Files | Why |                   (files the Forbidden list skips; no rows for none)
@@ -155,7 +155,7 @@ export function parseDesign(text) {
   if (read.length) return doc;
   if (!doc.outputs.length) doc.errors.push(`Outputs: name at least one target (${Object.keys(TARGETS).join(', ')})`);
   if (!doc.contrast.length) doc.errors.push('Contrast: list at least every text color on the surfaces it is used on (4.5 for body text, 3 for large text and icons)');
-  if (!doc.forbidden.length && !doc.errors.some((e) => e.startsWith('Forbidden:'))) doc.errors.push('Forbidden: list the raw values the code must not use (fw design init writes the defaults per target)');
+  if (!doc.forbidden.length && !doc.errors.some((e) => e.startsWith('Forbidden:'))) doc.errors.push('Forbidden: list the raw values the code must not use (acproof design init writes the defaults per target)');
   return doc;
 }
 
@@ -180,15 +180,15 @@ export function defaultForbidden(targets) {
  *   generated: Map<string, string>,
  *   problems: string[],
  *   buildable: boolean,
- * }} generated: path → the content fw design build writes; buildable: whether there is anything to generate
+ * }} generated: path → the content acproof design build writes; buildable: whether there is anything to generate
  */
 export function loadDesign(project) {
   const paths = designPaths(designDir(project));
   const problems = [];
   const docText = project.read(paths.doc);
   const tokensText = project.read(paths.tokens);
-  if (docText == null) problems.push(`${paths.doc} is missing (fw design init)`);
-  if (tokensText == null) problems.push(`${paths.tokens} is missing (fw design init)`);
+  if (docText == null) problems.push(`${paths.doc} is missing (acproof design init)`);
+  if (tokensText == null) problems.push(`${paths.tokens} is missing (acproof design init)`);
   const doc = parseDesign(docText ?? '');
   if (docText != null) problems.push(...doc.errors.map((e) => (/^\d+:\d+ /.test(e) ? `${paths.doc}:${e}` : `${paths.doc}: ${e}`)));
   const { tokens, errors } = tokensText == null ? { tokens: [], errors: [] } : loadTokens(tokensText);
@@ -260,8 +260,8 @@ export function systemFontProblems(doc, tokens) {
 export function syncProblems(project, design) {
   return [...design.generated].flatMap(([path, content]) => {
     const now = project.read(path);
-    if (now == null) return [`${path} is missing: run fw design build`];
-    if (now !== content) return [`${path} does not match ${design.paths.tokens}: run fw design build (never edit it by hand)`];
+    if (now == null) return [`${path} is missing: run acproof design build`];
+    if (now !== content) return [`${path} does not match ${design.paths.tokens}: run acproof design build (never edit it by hand)`];
     return [];
   });
 }
@@ -295,7 +295,7 @@ export function scanCode(project, design) {
 /**
  * Every problem lint knows, the code scan included.
  * @param {Project} project
- * @param {{ checkLock?: boolean }} [options] checkLock: also the lock (fw design approve leaves it out)
+ * @param {{ checkLock?: boolean }} [options] checkLock: also the lock (acproof design approve leaves it out)
  * @returns {{ design: ReturnType<typeof loadDesign>, problems: string[] }}
  */
 export function designLint(project, { checkLock = true } = {}) {
@@ -312,7 +312,7 @@ export function designLint(project, { checkLock = true } = {}) {
 /**
  * The design system's state, computed from its files:
  *   no-design    no DESIGN.md yet                              → agent: design skill
- *   draft        not approved                                  → human: fw design approve
+ *   draft        not approved                                  → human: acproof design approve
  *   lock-broken  a locked file changed or is missing           → restore it, or a human reopens
  *   approved     locked and intact
  * @param {Project} project
@@ -329,9 +329,9 @@ export function designState(project) {
 
 /** What moves each design system state on, and who does it. */
 export const DESIGN_NEXT = {
-  'no-design': 'agent: the design skill (fw design init), then the human approves it',
-  draft: 'human: read specimen.html, then fw design approve',
-  'lock-broken': 'restore the design files (git checkout), or a human runs fw design reopen',
+  'no-design': 'agent: the design skill (acproof design init), then the human approves it',
+  draft: 'human: read specimen.html, then acproof design approve',
+  'lock-broken': 'restore the design files (git checkout), or a human runs acproof design reopen',
   approved: '—',
 };
 
@@ -347,7 +347,7 @@ export function readDesignLock(project) {
   try {
     return JSON.parse(text);
   } catch (e) {
-    throw new FwError(`${rel} is not valid JSON: ${e.message}`);
+    throw new AcproofError(`${rel} is not valid JSON: ${e.message}`);
   }
 }
 
@@ -402,7 +402,7 @@ export function globRegex(glob) {
     else if (c === '?') re += '[^/]';
     else if (c === '{') {
       const end = glob.indexOf('}', i);
-      if (end === -1) throw new FwError(`glob ${glob}: { without }`);
+      if (end === -1) throw new AcproofError(`glob ${glob}: { without }`);
       re += `(?:${glob.slice(i + 1, end).split(',').map(escape).join('|')})`;
       i = end;
     } else re += escape(c);

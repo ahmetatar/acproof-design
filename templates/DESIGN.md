@@ -1,7 +1,7 @@
 # Design system
 
-<!-- The format: fw card design. Once approved (fw design approve), this file, tokens.json and the generated code are
-     locked. Every feature builds on them; only a human changes them (fw design reopen). -->
+<!-- The format: acproof card design. Once approved (acproof design approve), this file, tokens.json and the generated code are
+     locked. Every feature builds on them; only a human changes them (acproof design reopen). -->
 
 ## Intent
 
@@ -10,7 +10,7 @@
 
 ## Outputs
 
-<!-- - **<target>:** `<folder>`. fw design build writes the target's code there from tokens.json.
+<!-- - **<target>:** `<folder>`. acproof design build writes the target's code there from tokens.json.
      Targets: swiftui (DesignTokens.swift), css (tokens.css). -->
 {{outputs}}
 
@@ -29,7 +29,7 @@
 
 ## Forbidden
 
-<!-- Raw values the code must not use: files (a glob), a regular expression, why. fw design lint fails on each
+<!-- Raw values the code must not use: files (a glob), a regular expression, why. acproof design lint fails on each
      match, line by line; it skips the design system's own files and ## Allowed. A | in a cell is written \|;
      match a literal | with [|]. -->
 

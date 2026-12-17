@@ -1,5 +1,5 @@
 {
-  "name": "fw-design",
-  "version": "1.0.1",
-  "description": "feature-workflow's design extension: the design skill and the human's /fw-design:design-approve and /fw-design:design-reopen. Needs the feature-workflow plugin and, in the project, fw ext add design."
+  "name": "acproof-design",
+  "version": "2.0.0",
+  "description": "acproof's design extension: the design skill and the human's /acproof-design:design-approve and /acproof-design:design-reopen. Needs the acproof plugin and, in the project, acproof ext add design."
 }

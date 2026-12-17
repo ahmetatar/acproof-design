@@ -1,9 +1,9 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import {
-  CONFIG_FILE, EXIT, FwError, UsageError, bullets, commitHuman, loadProject, print, printJson, protectedPaths, recordWrites,
+  CONFIG_FILE, EXIT, AcproofError, UsageError, bullets, commitHuman, loadProject, print, printJson, protectedPaths, recordWrites,
   renderTemplate, requireSigningSetup, table, userName, warn,
-} from './fw.js';
+} from './acproof.js';
 import {
   DEFAULT_DIR, DESIGN_NEXT, TARGETS, checkDir, contrastProblems, systemFontProblems, defaultForbidden, designDir, designLint, designPaths, designState, loadDesign,
   readDesignLock, writeDesignLock,
@@ -14,17 +14,17 @@ import { loadTokens } from './tokens.js';
 const TEMPLATES = new URL('../templates/', import.meta.url);
 
 /**
- * fw design and its subcommands, one function each: init, build, lint, status, tokens, and the human's approve and
+ * acproof design and its subcommands, one function each: init, build, lint, status, tokens, and the human's approve and
  * reopen. Each takes (project, values, args) and returns the exit code.
  */
 
 const SUBCOMMANDS = ['init', 'build', 'lint', 'status', 'tokens', 'approve', 'reopen'];
 
-/** fw design <subcommand>: dispatches to the subcommand's function below. */
+/** acproof design <subcommand>: dispatches to the subcommand's function below. */
 export const design = {
   name: 'design',
   summary: 'The design system: tokens locked by a human, code generated from them, raw values refused',
-  usage: 'fw design <init|build|lint|status|tokens|approve|reopen> [<token>] [--targets <target:folder,...>] [--dir <dir>] [--json]',
+  usage: 'acproof design <init|build|lint|status|tokens|approve|reopen> [<token>] [--targets <target:folder,...>] [--dir <dir>] [--json]',
   description: [
     'One design system per project, in docs/design: DESIGN.md (intent, outputs, contrast pairs,',
     'forbidden raw values) and tokens.json (W3C design tokens). Once a human approves it, both and',
@@ -36,7 +36,7 @@ export const design = {
     '            Refused once approved.',
     '  lint      tokens and DESIGN.md are valid, contrast pairs pass in light and dark mode,',
     '            generated code matches tokens.json, the lock is intact, and no code outside the',
-    '            design system uses a raw value ## Forbidden names. fw verify runs it as a gate.',
+    '            design system uses a raw value ## Forbidden names. acproof verify runs it as a gate.',
     '  status    no-design, draft, lock-broken or approved (exit 0 only when approved).',
     '  tokens    every token with its value resolved (aliases followed) in light and dark mode;',
     '            with a token or group name (color.feedback), only those. What the app must show.',
@@ -58,7 +58,7 @@ export const design = {
   },
 };
 
-/** fw design init: creates DESIGN.md and tokens.json (with --dir, sets the folder in config.json); safe to run again. */
+/** acproof design init: creates DESIGN.md and tokens.json (with --dir, sets the folder in config.json); safe to run again. */
 function init(project, values) {
   const targets = parseTargets(values.targets);
   const set = project.extensionConfig('design').dir !== undefined;
@@ -66,9 +66,9 @@ function init(project, values) {
   const wanted = values.dir ? checkDir(values.dir) : current;
   const created = [];
   if (wanted !== current) {
-    if (set || project.exists(designPaths(current).doc)) throw new FwError(`the design system is already in ${current} (${CONFIG_FILE}).`);
+    if (set || project.exists(designPaths(current).doc)) throw new AcproofError(`the design system is already in ${current} (${CONFIG_FILE}).`);
     if (protectedPaths(project).has(CONFIG_FILE)) {
-      throw new FwError(`${CONFIG_FILE} is locked (a feature is approved): only the human sets the design system's "dir" in it.`, EXIT.NEEDS_HUMAN);
+      throw new AcproofError(`${CONFIG_FILE} is locked (a feature is approved): only the human sets the design system's "dir" in it.`, EXIT.NEEDS_HUMAN);
     }
     const configAbs = project.abs(CONFIG_FILE);
     const config = JSON.parse(readFileSync(configAbs, 'utf8'));
@@ -95,21 +95,21 @@ function init(project, values) {
     '',
     'Next:',
     `  1. With the human: fill ## Intent, then replace the starter tokens in ${paths.tokens} with their choices.`,
-    '  2. fw design build, then fw design lint until clean.',
-    `  3. The human reads ${paths.specimen} and runs fw design approve.`,
+    '  2. acproof design build, then acproof design lint until clean.',
+    `  3. The human reads ${paths.specimen} and runs acproof design approve.`,
   );
   return EXIT.OK;
 }
 
-/** fw design build: writes the generated code and specimen.html; refused once approved. */
+/** acproof design build: writes the generated code and specimen.html; refused once approved. */
 function build(project) {
   const state = designState(project).state;
   if (state === 'approved' || state === 'lock-broken') {
-    throw new FwError('the design system is approved and locked. Only a human changes it: fw design reopen, then build again.', EXIT.NEEDS_HUMAN);
+    throw new AcproofError('the design system is approved and locked. Only a human changes it: acproof design reopen, then build again.', EXIT.NEEDS_HUMAN);
   }
   const design = loadDesign(project);
   if (!design.buildable) {
-    warn('fw design build: nothing generated:', ...bullets(design.problems));
+    warn('acproof design build: nothing generated:', ...bullets(design.problems));
     return EXIT.NOT_DONE;
   }
   for (const [rel, content] of design.generated) {
@@ -123,23 +123,23 @@ function build(project) {
     warn('Still to fix before approval:', ...bullets(left));
     return EXIT.NOT_DONE;
   }
-  print(`Next: fw design lint, then the human reads ${design.paths.specimen} and runs fw design approve.`);
+  print(`Next: acproof design lint, then the human reads ${design.paths.specimen} and runs acproof design approve.`);
   return EXIT.OK;
 }
 
-/** fw design lint: every problem designLint finds. */
+/** acproof design lint: every problem designLint finds. */
 function lint(project) {
   const { problems } = designLint(project);
   if (problems.length) {
-    warn(`fw design lint: ${problems.length} problem${problems.length === 1 ? '' : 's'}:`, ...bullets(problems));
-    warn('Generated code: fw design build. Raw values: use the tokens. A token that does not exist yet is a question for the human, not a new value.');
+    warn(`acproof design lint: ${problems.length} problem${problems.length === 1 ? '' : 's'}:`, ...bullets(problems));
+    warn('Generated code: acproof design build. Raw values: use the tokens. A token that does not exist yet is a question for the human, not a new value.');
     return EXIT.NOT_DONE;
   }
-  print('fw design lint: clean.');
+  print('acproof design lint: clean.');
   return EXIT.OK;
 }
 
-/** fw design status: the design system's state; exit 0 only when approved. */
+/** acproof design status: the design system's state; exit 0 only when approved. */
 function status(project, values) {
   const { state, reasons } = designState(project);
   const code = state === 'approved' ? EXIT.OK : state === 'lock-broken' ? EXIT.NOT_DONE : EXIT.NEEDS_HUMAN;
@@ -152,19 +152,19 @@ function status(project, values) {
   return code;
 }
 
-/** fw design tokens [<token>]: tokens with their resolved values, all or one token or group. */
+/** acproof design tokens [<token>]: tokens with their resolved values, all or one token or group. */
 function tokens(project, values, [name]) {
   const file = designPaths(designDir(project)).tokens;
   const text = project.read(file);
-  if (text == null) throw new FwError(`${file} is missing (fw design init).`);
+  if (text == null) throw new AcproofError(`${file} is missing (acproof design init).`);
   const { tokens: all, errors } = loadTokens(text);
   if (errors.length) {
-    warn(`fw design tokens: ${file} does not load:`, ...bullets(errors));
+    warn(`acproof design tokens: ${file} does not load:`, ...bullets(errors));
     return EXIT.NOT_DONE;
   }
   const picked = name ? all.filter((t) => t.path === name || t.path.startsWith(`${name}.`)) : all;
   if (!picked.length) {
-    warn(`fw design tokens: no token or group ${name} in ${file}.`);
+    warn(`acproof design tokens: no token or group ${name} in ${file}.`);
     return EXIT.NOT_DONE;
   }
   if (values.json) {
@@ -176,9 +176,9 @@ function tokens(project, values, [name]) {
   return EXIT.OK;
 }
 
-/** fw design approve (human only): lint must pass; writes lock.json and commits the locked files. */
+/** acproof design approve (human only): lint must pass; writes lock.json and commits the locked files. */
 function approve(project) {
-  if (!project.exists(designPaths(designDir(project)).doc)) throw new FwError('there is no DESIGN.md to approve yet (fw design init).');
+  if (!project.exists(designPaths(designDir(project)).doc)) throw new AcproofError('there is no DESIGN.md to approve yet (acproof design init).');
   const lock = readDesignLock(project);
   const result = designLint(project, { checkLock: false });
   if (result.problems.length) {
@@ -195,15 +195,15 @@ function approve(project) {
   return EXIT.OK;
 }
 
-/** fw design reopen (human only): removes lock.json and commits that. */
+/** acproof design reopen (human only): removes lock.json and commits that. */
 function reopen(project) {
   const { lock } = designPaths(designDir(project));
-  if (!project.exists(lock)) throw new FwError('the design system is not approved; nothing to reopen.');
+  if (!project.exists(lock)) throw new AcproofError('the design system is not approved; nothing to reopen.');
   requireSigningSetup(project);
   rmSync(project.abs(lock));
   recordWrites(project, [lock], 'human');
   commitHuman(project, [lock], 'Reopen the design system');
-  print('Reopened the design system: change DESIGN.md or tokens.json, fw design build, then fw design approve.');
+  print('Reopened the design system: change DESIGN.md or tokens.json, acproof design build, then acproof design approve.');
   return EXIT.OK;
 }
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { TARGETS, defaultForbidden, designSchema, globRegex, parseDesign, tokenRefs } from '../src/design.js';
 import { contrastRatio, loadTokens } from '../src/tokens.js';
-import { VERSION, addFeature, approvedFeature, bashThroughHook, formatCard, hookInput, loadProject, makeRepo, tmd } from './fw.js';
+import { VERSION, addFeature, approvedFeature, bashThroughHook, formatCard, hookInput, loadProject, makeRepo, tmd } from './acproof.js';
 
 describe('tokens', () => {
   const load = (obj) => loadTokens(JSON.stringify(obj));
@@ -148,7 +148,7 @@ describe('DESIGN.md', () => {
     assert.deepEqual(errors({ outputs: '<!-- none yet -->', contrast: '', forbidden: '' }), [
       'Outputs: name at least one target (swiftui, css)',
       'Contrast: list at least every text color on the surfaces it is used on (4.5 for body text, 3 for large text and icons)',
-      'Forbidden: list the raw values the code must not use (fw design init writes the defaults per target)',
+      'Forbidden: list the raw values the code must not use (acproof design init writes the defaults per target)',
     ]);
   });
 
@@ -171,7 +171,7 @@ describe('DESIGN.md', () => {
 function designRepo() {
   const repo = makeRepo();
   for (const name of ['ui', 'design']) {
-    const r = repo.fw(['ext', 'add', name]);
+    const r = repo.acproof(['ext', 'add', name]);
     assert.equal(r.code, 0, r.out + r.err);
   }
   repo.commit('extensions');
@@ -185,96 +185,96 @@ describe('the design extension', () => {
   });
   afterEach(() => repo.cleanup());
 
-  it('fw design comes with it, and it needs the ui extension', () => {
-    const d = repo.fw(['design', 'init']);
+  it('acproof design comes with it, and it needs the ui extension', () => {
+    const d = repo.acproof(['design', 'init']);
     assert.equal(d.code, 1);
-    assert.match(d.err, /^fw design: fw design comes with the design extension, which this project does not use: fw ext add design/);
-    assert.doesNotMatch(repo.fw(['help']).out, /^  design /m);
-    const a = repo.fw(['ext', 'add', 'design']);
+    assert.match(d.err, /^acproof design: acproof design comes with the design extension, which this project does not use: acproof ext add design/);
+    assert.doesNotMatch(repo.acproof(['help']).out, /^  design /m);
+    const a = repo.acproof(['ext', 'add', 'design']);
     assert.equal(a.code, 1);
-    assert.match(a.err, /the design extension needs ui: fw ext add ui first/);
-    assert.equal(repo.fw(['ext', 'add', 'ui']).code, 0);
-    const b = repo.fw(['ext', 'add', 'design']);
+    assert.match(a.err, /the design extension needs ui: acproof ext add ui first/);
+    assert.equal(repo.acproof(['ext', 'add', 'ui']).code, 0);
+    const b = repo.acproof(['ext', 'add', 'design']);
     assert.equal(b.code, 0, b.err);
-    assert.match(b.out, new RegExp(`Turned on the design extension ${VERSION.replace(/\./g, '\\.')}[\\s\\S]*Its slash commands and skills come with its plugin, fw-design\\.`));
-    assert.deepEqual(JSON.parse(repo.read('.feature-workflow/config.json')).extensions, { ui: { version: '1.0.0' }, design: { version: VERSION } });
-    assert.match(repo.fw(['help']).out, /^  design +The design system/m);
-    assert.match(repo.fw(['ext', 'list']).out, new RegExp(`^design +${VERSION.replace(/\./g, '\\.')} +on `, 'm'));
-    assert.equal(repo.fw(['ext', 'packages']).out, `github:ahmetatar/fw-design#v${VERSION}\ngithub:ahmetatar/fw-ui#v1.0.0\n`);
-    const r = repo.fw(['ext', 'remove', 'ui']);
+    assert.match(b.out, new RegExp(`Turned on the design extension ${VERSION.replace(/\./g, '\\.')}[\\s\\S]*Its slash commands and skills come with its plugin, acproof-design\\.`));
+    assert.deepEqual(JSON.parse(repo.read('.acproof/config.json')).extensions, { ui: { version: '1.0.0' }, design: { version: VERSION } });
+    assert.match(repo.acproof(['help']).out, /^  design +The design system/m);
+    assert.match(repo.acproof(['ext', 'list']).out, new RegExp(`^design +${VERSION.replace(/\./g, '\\.')} +on `, 'm'));
+    assert.equal(repo.acproof(['ext', 'packages']).out, `@acproof/design@${VERSION}\n@acproof/ui@1.0.0\n`);
+    const r = repo.acproof(['ext', 'remove', 'ui']);
     assert.equal(r.code, 1);
     assert.match(r.err, /design needs the ui extension: remove it first/);
   });
 
-  it('fw card design and the hook\'s check of DESIGN.md come with it', () => {
-    assert.equal(repo.fw(['card', 'design']).code, 64);
-    repo.fw(['ext', 'add', 'ui']);
-    repo.fw(['ext', 'add', 'design']);
-    const c = repo.fw(['card', 'design']);
+  it('acproof card design and the hook\'s check of DESIGN.md come with it', () => {
+    assert.equal(repo.acproof(['card', 'design']).code, 64);
+    repo.acproof(['ext', 'add', 'ui']);
+    repo.acproof(['ext', 'add', 'design']);
+    const c = repo.acproof(['card', 'design']);
     assert.equal(c.code, 0, c.err);
     assert.equal(c.out, `${formatCard('design', designSchema()).trimEnd()}\n`);
-    repo.fw(['design', 'init', '--targets', 'swiftui:App/DS']);
-    const post = repo.fw(['hook'], { input: hookInput(repo, 'Write', { file_path: `${repo.dir}/docs/design/DESIGN.md` }, { hook_event_name: 'PostToolUse' }) });
+    repo.acproof(['design', 'init', '--targets', 'swiftui:App/DS']);
+    const post = repo.acproof(['hook'], { input: hookInput(repo, 'Write', { file_path: `${repo.dir}/docs/design/DESIGN.md` }, { hook_event_name: 'PostToolUse' }) });
     assert.equal(post.code, 2);
-    assert.match(post.err, /^docs\/design\/DESIGN\.md does not read the way fw reads it \(the format: fw card design\)\. Fix it:\n  - docs\/design\/DESIGN\.md:\d+:\d+ the section "Intent" is empty \(empty-value\)\n$/);
+    assert.match(post.err, /^docs\/design\/DESIGN\.md does not read the way acproof reads it \(the format: acproof card design\)\. Fix it:\n  - docs\/design\/DESIGN\.md:\d+:\d+ the section "Intent" is empty \(empty-value\)\n$/);
   });
 
   it('once a feature is approved, only the human turns it on and sets its folder', () => {
     approvedFeature(repo);
-    assert.equal(repo.fw(['ext', 'add', 'ui']).code, 2);
-    const config = JSON.parse(repo.read('.feature-workflow/config.json'));
-    repo.write('.feature-workflow/config.json', JSON.stringify({ ...config, extensions: { ui: { version: '1.0.0' }, design: { version: VERSION } } }));
-    const d = repo.fw(['design', 'init', '--dir', 'ui/design']);
+    assert.equal(repo.acproof(['ext', 'add', 'ui']).code, 2);
+    const config = JSON.parse(repo.read('.acproof/config.json'));
+    repo.write('.acproof/config.json', JSON.stringify({ ...config, extensions: { ui: { version: '1.0.0' }, design: { version: VERSION } } }));
+    const d = repo.acproof(['design', 'init', '--dir', 'ui/design']);
     assert.equal(d.code, 2);
     assert.match(d.err, /config\.json is locked \(a feature is approved\): only the human sets the design system's "dir" in it/);
-    assert.equal(repo.fw(['design', 'init']).code, 0, 'in the default folder');
+    assert.equal(repo.acproof(['design', 'init']).code, 0, 'in the default folder');
   });
 
   it('a folder outside the repository is refused everywhere, the hook included', () => {
-    repo.fw(['ext', 'add', 'ui']);
-    repo.fw(['ext', 'add', 'design']);
-    const config = JSON.parse(repo.read('.feature-workflow/config.json'));
+    repo.acproof(['ext', 'add', 'ui']);
+    repo.acproof(['ext', 'add', 'design']);
+    const config = JSON.parse(repo.read('.acproof/config.json'));
     config.extensions.design = { ...config.extensions.design, dir: '../elsewhere' };
-    repo.write('.feature-workflow/config.json', JSON.stringify(config));
-    const s = repo.fw(['status']);
+    repo.write('.acproof/config.json', JSON.stringify(config));
+    const s = repo.acproof(['status']);
     assert.equal(s.code, 1);
     assert.match(s.err, /the design system's folder .* is a folder in the repository, such as "docs\/design"; it is "\.\.\/elsewhere"/);
-    const pre = repo.fw(['hook'], { input: hookInput(repo, 'Edit', { file_path: `${repo.dir}/src/a.js` }, { hook_event_name: 'PreToolUse' }) });
+    const pre = repo.acproof(['hook'], { input: hookInput(repo, 'Edit', { file_path: `${repo.dir}/src/a.js` }, { hook_event_name: 'PreToolUse' }) });
     assert.equal(pre.code, 2);
-    assert.match(pre.err, /^BLOCKED by feature-workflow: the workflow cannot check this call: .*is a folder in the repository/);
+    assert.match(pre.err, /^BLOCKED by acproof: the workflow cannot check this call: .*is a folder in the repository/);
   });
 
   it('adds its notes for the skills and the evaluator', () => {
-    repo.fw(['ext', 'add', 'ui']);
-    repo.fw(['ext', 'add', 'design']);
-    const n = repo.fw(['notes', 'evaluator']);
+    repo.acproof(['ext', 'add', 'ui']);
+    repo.acproof(['ext', 'add', 'design']);
+    const n = repo.acproof(['notes', 'evaluator']);
     assert.equal(n.code, 0);
-    assert.match(n.out, /## The design extension\n\nA Then or Contract that names a token[\s\S]*fw design tokens <token>/);
+    assert.match(n.out, /## The design extension\n\nA Then or Contract that names a token[\s\S]*acproof design tokens <token>/);
   });
 
-  it('once it is approved, it cannot be turned off by fw, and a feature approved with it is lock-broken without it', () => {
-    repo.fw(['ext', 'add', 'ui']);
-    repo.fw(['ext', 'add', 'design']);
-    repo.fw(['design', 'init', '--targets', 'css:web/styles']);
+  it('once it is approved, it cannot be turned off by acproof, and a feature approved with it is lock-broken without it', () => {
+    repo.acproof(['ext', 'add', 'ui']);
+    repo.acproof(['ext', 'add', 'design']);
+    repo.acproof(['design', 'init', '--targets', 'css:web/styles']);
     repo.write('docs/design/DESIGN.md', repo.read('docs/design/DESIGN.md').replace(/<!-- What the product[\s\S]*?words\. -->/, 'Calm.'));
-    repo.fw(['design', 'build']);
-    assert.equal(repo.fw(['design', 'approve']).code, 0);
+    repo.acproof(['design', 'build']);
+    assert.equal(repo.acproof(['design', 'approve']).code, 0);
     addFeature(repo, 'search');
-    assert.equal(repo.fw(['approve', 'search']).code, 0);
+    assert.equal(repo.acproof(['approve', 'search']).code, 0);
     assert.deepEqual(JSON.parse(repo.read('docs/features/search/lock.json')).extensions, ['design', 'ui']);
-    const r = repo.fw(['ext', 'remove', 'design']);
+    const r = repo.acproof(['ext', 'remove', 'design']);
     assert.equal(r.code, 2);
     assert.match(r.err, /config\.json is locked/);
-    const config = JSON.parse(repo.read('.feature-workflow/config.json'));
+    const config = JSON.parse(repo.read('.acproof/config.json'));
     delete config.extensions.design;
-    repo.write('.feature-workflow/config.json', JSON.stringify(config));
-    const s = repo.fw(['status', 'search']);
+    repo.write('.acproof/config.json', JSON.stringify(config));
+    const s = repo.acproof(['status', 'search']);
     assert.equal(s.code, 1);
-    assert.match(s.out, /LOCK-BROKEN[\s\S]*the design extension was on at approval and is off in \.feature-workflow\/config\.json now/);
+    assert.match(s.out, /LOCK-BROKEN[\s\S]*the design extension was on at approval and is off in \.acproof\/config\.json now/);
   });
 });
 
-describe('fw design', () => {
+describe('acproof design', () => {
   let repo;
   beforeEach(() => {
     repo = designRepo();
@@ -283,37 +283,37 @@ describe('fw design', () => {
 
   const fillIntent = () => repo.write('docs/design/DESIGN.md', repo.read('docs/design/DESIGN.md').replace(/<!-- What the product[\s\S]*?words\. -->/, 'Calm and dense.'));
   const ready = () => {
-    assert.equal(repo.fw(['design', 'init', '--targets', 'swiftui:App/DS,css:web/styles']).code, 0);
+    assert.equal(repo.acproof(['design', 'init', '--targets', 'swiftui:App/DS,css:web/styles']).code, 0);
     fillIntent();
-    const b = repo.fw(['design', 'build']);
+    const b = repo.acproof(['design', 'build']);
     assert.equal(b.code, 0, b.out + b.err);
   };
   const approved = () => {
     ready();
-    const a = repo.fw(['design', 'approve']);
+    const a = repo.acproof(['design', 'approve']);
     assert.equal(a.code, 0, a.out + a.err);
-    assert.equal(repo.git('status', '--porcelain'), '', 'fw design approve commits the design system');
+    assert.equal(repo.git('status', '--porcelain'), '', 'acproof design approve commits the design system');
   };
-  const hook = (tool, input) => repo.fw(['hook'], { input: hookInput(repo, tool, input) });
+  const hook = (tool, input) => repo.acproof(['hook'], { input: hookInput(repo, tool, input) });
 
   it('init writes the defaults for each target, in docs/design or the folder --dir sets in config.json', () => {
     const other = designRepo();
     try {
-      assert.equal(other.fw(['design', 'init', '--dir', 'ui/design/']).code, 0);
-      assert.deepEqual(JSON.parse(other.read('.feature-workflow/config.json')).extensions.design, { version: VERSION, dir: 'ui/design' });
+      assert.equal(other.acproof(['design', 'init', '--dir', 'ui/design/']).code, 0);
+      assert.deepEqual(JSON.parse(other.read('.acproof/config.json')).extensions.design, { version: VERSION, dir: 'ui/design' });
       assert.ok(other.read('ui/design/DESIGN.md'));
-      assert.match(other.fw(['design', 'init', '--dir', 'elsewhere']).err, /already in ui\/design/);
-      assert.match(other.fw(['design', 'init', '--dir', '../out']).err, /is a folder in the repository/);
+      assert.match(other.acproof(['design', 'init', '--dir', 'elsewhere']).err, /already in ui\/design/);
+      assert.match(other.acproof(['design', 'init', '--dir', '../out']).err, /is a folder in the repository/);
     } finally {
       other.cleanup();
     }
-    repo.fw(['design', 'init', '--targets', 'swiftui:App/DS']);
-    assert.deepEqual(JSON.parse(repo.read('.feature-workflow/config.json')).extensions.design, { version: VERSION });
+    repo.acproof(['design', 'init', '--targets', 'swiftui:App/DS']);
+    assert.deepEqual(JSON.parse(repo.read('.acproof/config.json')).extensions.design, { version: VERSION });
     const doc = repo.read('docs/design/DESIGN.md');
     assert.match(doc, /^- \*\*swiftui:\*\* `App\/DS`$/m);
     assert.match(doc, /^\| `\*\*\/\*\.swift` \| `.*UIColor/m);
     assert.doesNotMatch(doc, /\*\*\/\*\.\{css/, 'only the chosen targets');
-    assert.equal(repo.fw(['design', 'status']).code, 2);
+    assert.equal(repo.acproof(['design', 'status']).code, 2);
   });
 
   it('build generates the code for every target and the specimen; lint is clean on the starter tokens', () => {
@@ -321,7 +321,7 @@ describe('fw design', () => {
     assert.match(repo.read('App/DS/DesignTokens.swift'), /public static let textPrimary: SwiftUI\.Color = DSColor\.make\(light: 0x111318FF, dark: 0xF5F6F8FF\)/);
     assert.match(repo.read('web/styles/tokens.css'), /--color-text-primary: #111318;[\s\S]*prefers-color-scheme: dark[\s\S]*--color-text-primary: #f5f6f8;/);
     assert.match(repo.read('docs/design/specimen.html'), /color\.text\.primary/);
-    assert.equal(repo.fw(['design', 'lint']).code, 0);
+    assert.equal(repo.acproof(['design', 'lint']).code, 0);
   });
 
   it('lint fails a contrast pair below its minimum, in the mode where it fails', () => {
@@ -329,8 +329,8 @@ describe('fw design', () => {
     const tokens = JSON.parse(repo.read('docs/design/tokens.json'));
     tokens.color.text.secondary.$value.dark = '{color.palette.gray.800}';
     repo.write('docs/design/tokens.json', JSON.stringify(tokens));
-    repo.fw(['design', 'build']);
-    const l = repo.fw(['design', 'lint']);
+    repo.acproof(['design', 'build']);
+    const l = repo.acproof(['design', 'lint']);
     assert.equal(l.code, 1);
     assert.match(l.err, /color\.text\.secondary on color\.surface\.base is 1\.\d\d:1 in dark mode, needs 4\.5:1/);
     assert.doesNotMatch(l.err, /in light mode/);
@@ -347,32 +347,32 @@ describe('fw design', () => {
   it('build, lint and approve refuse a system-font size SwiftUI would not show', () => {
     ready();
     resize();
-    const b = repo.fw(['design', 'build']);
+    const b = repo.acproof(['design', 'build']);
     assert.equal(b.code, 1);
     assert.match(b.err, /typography\.title: SwiftUI sizes the system font by its textStyle, title \(28 pt\), not by fontSize 34, so iOS would show 28 pt where the specimen and CSS show 34\. Set textStyle to largeTitle, or use a custom font/);
     assert.match(b.err, /typography\.display: .*body \(17 pt\), not by fontSize 40.*No text style is 40 pt: set fontSize to 17, pick another textStyle, or use a custom font/);
-    assert.equal(repo.fw(['design', 'lint']).code, 1);
-    assert.equal(repo.fw(['design', 'approve']).code, 1);
+    assert.equal(repo.acproof(['design', 'lint']).code, 1);
+    assert.equal(repo.acproof(['design', 'approve']).code, 1);
   });
 
   it('takes any system-font size without a SwiftUI output', () => {
-    assert.equal(repo.fw(['design', 'init', '--targets', 'css:web/styles']).code, 0);
+    assert.equal(repo.acproof(['design', 'init', '--targets', 'css:web/styles']).code, 0);
     fillIntent();
     resize();
-    const b = repo.fw(['design', 'build']);
+    const b = repo.acproof(['design', 'build']);
     assert.equal(b.code, 0, b.out + b.err);
   });
 
   it('lint fails it in an approved design system too', async () => {
     ready();
     resize();
-    repo.fw(['design', 'build']);
-    // approved by an fw without the check: the lock written as fw design approve writes it
+    repo.acproof(['design', 'build']);
+    // approved by an acproof without the check: the lock written as acproof design approve writes it
     const { loadDesign, writeDesignLock } = await import('../src/design.js');
     const project = loadProject(repo.dir);
     writeDesignLock(project, loadDesign(project), 'Someone');
     repo.commit('design system');
-    const l = repo.fw(['design', 'lint']);
+    const l = repo.acproof(['design', 'lint']);
     assert.equal(l.code, 1, l.err);
     assert.match(l.err, /- typography\.title: SwiftUI sizes/);
   });
@@ -382,9 +382,9 @@ describe('fw design', () => {
     repo.write('App/DS/DesignTokens.swift', `${repo.read('App/DS/DesignTokens.swift')}// tweak\n`);
     repo.write('App/Home.swift', 'VStack(spacing: DS.Spacing.md) {\n  Text("a").foregroundStyle(.red)\n  Text("b").padding(16)\n  Text("c").padding()\n}\n');
     repo.write('web/a.css', '.a { color: var(--color-text-primary); font-size: var(--typography-body-font-size); }\n.b { margin: 12px; }\n.c { font-weight: 700; }\n');
-    const l = repo.fw(['design', 'lint']);
+    const l = repo.acproof(['design', 'lint']);
     assert.equal(l.code, 1);
-    assert.match(l.err, /App\/DS\/DesignTokens\.swift does not match docs\/design\/tokens\.json: run fw design build/);
+    assert.match(l.err, /App\/DS\/DesignTokens\.swift does not match docs\/design\/tokens\.json: run acproof design build/);
     assert.match(l.err, /App\/Home\.swift:2: .* a system color/);
     assert.match(l.err, /App\/Home\.swift:3: .* a raw spacing/);
     assert.match(l.err, /web\/a\.css:2: /);
@@ -395,65 +395,65 @@ describe('fw design', () => {
   it('an Allowed path is skipped', () => {
     ready();
     repo.write('Vendor/lib.swift', 'let c = UIColor(red: 1, green: 0, blue: 0, alpha: 1)\n');
-    assert.equal(repo.fw(['design', 'lint']).code, 1);
+    assert.equal(repo.acproof(['design', 'lint']).code, 1);
     repo.write('docs/design/DESIGN.md', repo.read('docs/design/DESIGN.md').replace(/^## Allowed[\s\S]*$/m, '## Allowed\n\n| Files | Why |\n| --- | --- |\n| `Vendor/**` | third-party code |\n'));
-    assert.equal(repo.fw(['design', 'lint']).code, 0);
+    assert.equal(repo.acproof(['design', 'lint']).code, 0);
   });
 
   it('approve refuses while lint fails; once approved, build is refused and status exits 0', () => {
-    repo.fw(['design', 'init', '--targets', 'swiftui:App/DS']);
-    repo.fw(['design', 'build']);
-    const a = repo.fw(['design', 'approve']);
+    repo.acproof(['design', 'init', '--targets', 'swiftui:App/DS']);
+    repo.acproof(['design', 'build']);
+    const a = repo.acproof(['design', 'approve']);
     assert.equal(a.code, 1);
     assert.match(a.err, /^  - docs\/design\/DESIGN\.md:6:1 the section "Intent" is empty \(empty-value\)$/m);
     fillIntent();
-    repo.fw(['design', 'build']);
-    assert.equal(repo.fw(['design', 'approve']).code, 0);
+    repo.acproof(['design', 'build']);
+    assert.equal(repo.acproof(['design', 'approve']).code, 0);
     assert.deepEqual(Object.keys(JSON.parse(repo.read('docs/design/lock.json')).files), ['App/DS/DesignTokens.swift', 'docs/design/DESIGN.md', 'docs/design/specimen.html', 'docs/design/tokens.json']);
-    assert.equal(repo.fw(['design', 'status']).code, 0);
-    assert.equal(repo.fw(['design', 'build']).code, 2);
+    assert.equal(repo.acproof(['design', 'status']).code, 0);
+    assert.equal(repo.acproof(['design', 'build']).code, 2);
   });
 
   it('features are approved only on top of an approved design system', () => {
     ready();
     addFeature(repo, 'search');
-    const a = repo.fw(['approve', 'search']);
+    const a = repo.acproof(['approve', 'search']);
     assert.equal(a.code, 2);
-    assert.match(a.err, /Design system is draft: human: read specimen\.html, then fw design approve\. A feature is approved only on top of it\./);
-    assert.match(repo.fw(['next']).out, /Design system: draft/);
-    repo.fw(['design', 'approve']);
-    assert.equal(repo.fw(['approve', 'search']).code, 0);
+    assert.match(a.err, /Design system is draft: human: read specimen\.html, then acproof design approve\. A feature is approved only on top of it\./);
+    assert.match(repo.acproof(['next']).out, /Design system: draft/);
+    repo.acproof(['design', 'approve']);
+    assert.equal(repo.acproof(['approve', 'search']).code, 0);
   });
 
   it('a changed token breaks the lock of the feature being built, and reopen lets it change', () => {
     approved();
     addFeature(repo, 'search');
-    repo.fw(['approve', 'search']);
+    repo.acproof(['approve', 'search']);
     repo.write('docs/design/tokens.json', repo.read('docs/design/tokens.json').replace('#2457D6', '#2457D7'));
-    const s = repo.fw(['status', 'search']);
+    const s = repo.acproof(['status', 'search']);
     assert.equal(s.code, 1);
     assert.match(s.out, /LOCK-BROKEN[\s\S]*design system: docs\/design\/tokens\.json changed after approval/);
-    assert.equal(repo.fw(['design', 'status']).code, 1);
+    assert.equal(repo.acproof(['design', 'status']).code, 1);
 
-    assert.equal(repo.fw(['design', 'reopen']).code, 0);
-    assert.equal(repo.fw(['design', 'build']).code, 0);
-    assert.equal(repo.fw(['design', 'approve']).code, 0);
-    assert.doesNotMatch(repo.fw(['status', 'search']).out, /LOCK-BROKEN/);
+    assert.equal(repo.acproof(['design', 'reopen']).code, 0);
+    assert.equal(repo.acproof(['design', 'build']).code, 0);
+    assert.equal(repo.acproof(['design', 'approve']).code, 0);
+    assert.doesNotMatch(repo.acproof(['status', 'search']).out, /LOCK-BROKEN/);
   });
 
   it('tokens prints each token resolved in light and dark mode, for a token or a group', () => {
     ready();
-    let r = repo.fw(['design', 'tokens', 'color.feedback.danger']);
+    let r = repo.acproof(['design', 'tokens', 'color.feedback.danger']);
     assert.equal(r.code, 0, r.err);
     assert.match(r.out, /^color\.feedback\.danger +color +#c62828 +#ff8a80$/m);
-    assert.deepEqual(JSON.parse(repo.fw(['design', 'tokens', 'color.text.primary', '--json']).out), [
+    assert.deepEqual(JSON.parse(repo.acproof(['design', 'tokens', 'color.text.primary', '--json']).out), [
       { path: 'color.text.primary', type: 'color', light: '#111318ff', dark: '#f5f6f8ff' },
     ]);
-    r = repo.fw(['design', 'tokens', 'color.feedback', '--json']);
+    r = repo.acproof(['design', 'tokens', 'color.feedback', '--json']);
     assert.deepEqual(JSON.parse(r.out).map((t) => t.path), ['color.feedback.danger', 'color.feedback.success']);
-    assert.equal(repo.fw(['design', 'tokens', 'color.feed']).code, 1, 'a group is a whole name, not a prefix');
+    assert.equal(repo.acproof(['design', 'tokens', 'color.feed']).code, 1, 'a group is a whole name, not a prefix');
     repo.write('docs/design/tokens.json', '{ "color": { "x": { "y": { "$value": "{color.nope}", "$type": "color" } } } }');
-    r = repo.fw(['design', 'tokens']);
+    r = repo.acproof(['design', 'tokens']);
     assert.equal(r.code, 1);
     assert.match(r.err, /does not load:[\s\S]*color\.x\.y: alias \{color\.nope\} names no token/);
   });
@@ -463,22 +463,22 @@ describe('fw design', () => {
     addFeature(repo, 'search', {
       contracts: 'Uses `color.feedback.danger`, the `color.feedback` group, `spacing.md`, `order.status` and `tokens.json`;\nalso `color.feedback.warning` and `spacing.huge`.\n\n<!-- not `color.feedback.gone` -->\n\n```\n`spacing.none`\n```',
     });
-    const r = repo.fw(['lint', 'search']);
+    const r = repo.acproof(['lint', 'search']);
     assert.equal(r.code, 1);
     const named = [...r.err.matchAll(/names the token `([^`]+)`/g)].map((m) => m[1]);
     assert.deepEqual(named, ['color.feedback.warning', 'spacing.huge']);
   });
 
-  it('verify runs fw design lint as a gate', () => {
+  it('verify runs acproof design lint as a gate', () => {
     approved();
     addFeature(repo, 'search');
-    repo.fw(['approve', 'search']);
+    repo.acproof(['approve', 'search']);
     repo.write('feature.txt', 'on\n');
     repo.write('App/Home.swift', 'Text("a").foregroundStyle(.red)\n');
     repo.commit('build');
-    const v = repo.fw(['verify', 'search']);
+    const v = repo.acproof(['verify', 'search']);
     assert.equal(v.code, 1);
-    assert.match(v.out, /gate {2}FAIL {2}fw design lint/);
+    assert.match(v.out, /gate {2}FAIL {2}acproof design lint/);
     assert.match(JSON.parse(repo.read('docs/features/search/report.json')).gates.at(-1).output, /App\/Home\.swift:1/);
   });
 
@@ -486,8 +486,8 @@ describe('fw design', () => {
     ready();
     assert.equal(hook('Edit', { file_path: `${repo.dir}/docs/design/tokens.json` }).code, 0, 'a draft is the agent\'s to edit');
     assert.equal(hook('Write', { file_path: `${repo.dir}/docs/design/lock.json` }).code, 2);
-    repo.fw(['design', 'approve']);
-    for (const p of ['docs/design/tokens.json', 'docs/design/DESIGN.md', 'App/DS/DesignTokens.swift', 'web/styles/tokens.css', '.feature-workflow/config.json']) {
+    repo.acproof(['design', 'approve']);
+    for (const p of ['docs/design/tokens.json', 'docs/design/DESIGN.md', 'App/DS/DesignTokens.swift', 'web/styles/tokens.css', '.acproof/config.json']) {
       const r = hook('Edit', { file_path: `${repo.dir}/${p}` });
       assert.equal(r.code, 2, p);
     }
@@ -495,11 +495,11 @@ describe('fw design', () => {
     const tokens = repo.read('docs/design/tokens.json');
     assert.equal(bashThroughHook(repo, 'sed -i.bak s/16/12/ docs/design/tokens.json; rm -f docs/design/tokens.json.bak').post.code, 2);
     assert.equal(repo.read('docs/design/tokens.json'), tokens);
-    assert.equal(hook('Bash', { command: 'fw design approve' }).code, 2);
-    assert.match(hook('Bash', { command: 'fw  design   approve' }).err, /fw design approve is for the human\. Stop and ask them to type \/fw-design:design-approve/);
-    assert.match(hook('Bash', { command: "claude -p '/fw-design:design-reopen'" }).err, /fw design reopen is for the human/);
-    assert.equal(hook('Bash', { command: 'fw design reopen' }).code, 2);
-    assert.equal(hook('Bash', { command: 'fw design lint' }).code, 0);
+    assert.equal(hook('Bash', { command: 'acproof design approve' }).code, 2);
+    assert.match(hook('Bash', { command: 'acproof  design   approve' }).err, /acproof design approve is for the human\. Stop and ask them to type \/acproof-design:design-approve/);
+    assert.match(hook('Bash', { command: "claude -p '/acproof-design:design-reopen'" }).err, /acproof design reopen is for the human/);
+    assert.equal(hook('Bash', { command: 'acproof design reopen' }).code, 2);
+    assert.equal(hook('Bash', { command: 'acproof design lint' }).code, 0);
     assert.equal(hook('Edit', { file_path: `${repo.dir}/App/Home.swift` }).code, 0);
   });
 
@@ -508,19 +508,19 @@ describe('fw design', () => {
     repo.git('switch', '-q', '-c', 'feature/x');
     repo.write('App/Home.swift', 'Text("a")\n');
     repo.commit('code');
-    assert.equal(repo.fw(['check']).code, 0);
+    assert.equal(repo.acproof(['check']).code, 0);
 
     repo.write('App/Home.swift', 'Text("a").padding(16)\n');
-    const c = repo.fw(['check']);
+    const c = repo.acproof(['check']);
     assert.equal(c.code, 1);
     assert.match(c.err, /design: App\/Home\.swift:1/);
     repo.write('App/Home.swift', 'Text("a")\n');
 
-    repo.fw(['design', 'reopen']);
+    repo.acproof(['design', 'reopen']);
     repo.write('docs/design/tokens.json', repo.read('docs/design/tokens.json').replace('#2457D6', '#2457D7'));
-    repo.fw(['design', 'build']);
-    repo.fw(['design', 'approve']);
-    const late = repo.fw(['check']);
+    repo.acproof(['design', 'build']);
+    repo.acproof(['design', 'approve']);
+    const late = repo.acproof(['check']);
     assert.equal(late.code, 0, late.err);
     assert.match(late.out, /design: docs\/design\/lock\.json changed in [0-9a-f]{12} "Reopen the design system" after code was committed/);
     assert.match(late.out, /design: docs\/design\/lock\.json changed in [0-9a-f]{12} "Approve the design system" after code was committed/);
@@ -529,10 +529,10 @@ describe('fw design', () => {
   it('check lists the design extension turned off against the base', () => {
     approved();
     repo.git('switch', '-q', '-c', 'feature/x');
-    const config = JSON.parse(repo.read('.feature-workflow/config.json'));
+    const config = JSON.parse(repo.read('.acproof/config.json'));
     delete config.extensions.design;
-    repo.write('.feature-workflow/config.json', JSON.stringify(config));
+    repo.write('.acproof/config.json', JSON.stringify(config));
     repo.commit('drop design');
-    assert.match(repo.fw(['check']).out, new RegExp(`"extensions" was \\{"ui":\\{"version":"1\\.0\\.0"\\},"design":\\{"version":"${VERSION.replace(/\./g, '\\.')}"\\}\\} on main, is \\{"ui":\\{"version":"1\\.0\\.0"\\}\\} here`));
+    assert.match(repo.acproof(['check']).out, new RegExp(`"extensions" was \\{"ui":\\{"version":"1\\.0\\.0"\\},"design":\\{"version":"${VERSION.replace(/\./g, '\\.')}"\\}\\} on main, is \\{"ui":\\{"version":"1\\.0\\.0"\\}\\} here`));
   });
 });

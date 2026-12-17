@@ -7,7 +7,7 @@
  * A color may differ by mode: `"$value": { "light": "#111111", "dark": "{color.palette.gray.50}" }`.
  */
 
-/** The token types fw knows (DTCG names). */
+/** The token types acproof knows (DTCG names). */
 export const TOKEN_TYPES = ['color', 'dimension', 'number', 'fontFamily', 'fontWeight', 'duration', 'typography'];
 /** The modes a color can differ by. */
 export const MODES = ['light', 'dark'];
