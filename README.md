@@ -14,9 +14,9 @@ acproof ext add design
 
 The plugin brings the code, the design skill and the human's slash commands; `acproof ext add` writes
 `"design": { "version": "<installed>" }` into `.acproof/config.json`. CI installs the same version next to acproof
-(`acproof ext packages`). Tests: `npm test`, against a checkout of acproof in `../acproof` or `ACPROOF_ROOT`. A release
-is a tag `v<version>` matching `package.json` and `.claude-plugin/plugin.json`: `.github/workflows/release.yml` runs the
-tests, publishes `@acproof/design` to npm and creates the GitHub release.
+(`acproof ext packages`). Tests: `npm test`, against a checkout of acproof in `../acproof` or `ACPROOF_ROOT`. Changes go
+under "Unreleased" in `CHANGELOG.md`. A release is `gh workflow run bump.yml`: it takes the version from that section,
+runs the tests, pushes the tag `v<version>`, publishes `@acproof/design` to npm and creates the GitHub release.
 
 ```
 docs/design/      ("dir" in the extension's settings in config.json: acproof design init --dir <folder>)
