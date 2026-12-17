@@ -1,6 +1,6 @@
 {
   "name": "fw-design",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "feature-workflow's design extension: a design system the human locks, code generated from its tokens, raw values refused.",
   "type": "module",
   "files": [

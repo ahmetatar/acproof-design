@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -10,6 +10,8 @@ import { bind } from '../src/fw.js';
  * a stub of the ui extension it requires.
  */
 const HERE = fileURLToPath(new URL('..', import.meta.url));
+/** This extension's version (package.json): what fw ext add writes into config.json. */
+export const VERSION = JSON.parse(readFileSync(join(HERE, 'package.json'), 'utf8')).version;
 export const FW_ROOT = resolve(process.env.FW_ROOT || join(HERE, '../feature-workflow'));
 if (!existsSync(join(FW_ROOT, 'src/sdk.js'))) throw new Error(`no fw checkout at ${FW_ROOT}: set FW_ROOT`);
 

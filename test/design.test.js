@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { TARGETS, defaultForbidden, designSchema, globRegex, parseDesign, tokenRefs } from '../src/design.js';
 import { contrastRatio, loadTokens } from '../src/tokens.js';
-import { addFeature, approvedFeature, bashThroughHook, formatCard, hookInput, loadProject, makeRepo, tmd } from './fw.js';
+import { VERSION, addFeature, approvedFeature, bashThroughHook, formatCard, hookInput, loadProject, makeRepo, tmd } from './fw.js';
 
 describe('tokens', () => {
   const load = (obj) => loadTokens(JSON.stringify(obj));
@@ -196,11 +196,11 @@ describe('the design extension', () => {
     assert.equal(repo.fw(['ext', 'add', 'ui']).code, 0);
     const b = repo.fw(['ext', 'add', 'design']);
     assert.equal(b.code, 0, b.err);
-    assert.match(b.out, /Turned on the design extension 1\.0\.0[\s\S]*Its slash commands and skills come with its plugin, fw-design\./);
-    assert.deepEqual(JSON.parse(repo.read('.feature-workflow/config.json')).extensions, { ui: { version: '1.0.0' }, design: { version: '1.0.0' } });
+    assert.match(b.out, new RegExp(`Turned on the design extension ${VERSION.replace(/\./g, '\\.')}[\\s\\S]*Its slash commands and skills come with its plugin, fw-design\\.`));
+    assert.deepEqual(JSON.parse(repo.read('.feature-workflow/config.json')).extensions, { ui: { version: '1.0.0' }, design: { version: VERSION } });
     assert.match(repo.fw(['help']).out, /^  design +The design system/m);
-    assert.match(repo.fw(['ext', 'list']).out, /^design +1\.0\.0 +on /m);
-    assert.equal(repo.fw(['ext', 'packages']).out, 'github:ahmetatar/fw-design#v1.0.0\ngithub:ahmetatar/fw-ui#v1.0.0\n');
+    assert.match(repo.fw(['ext', 'list']).out, new RegExp(`^design +${VERSION.replace(/\./g, '\\.')} +on `, 'm'));
+    assert.equal(repo.fw(['ext', 'packages']).out, `github:ahmetatar/fw-design#v${VERSION}\ngithub:ahmetatar/fw-ui#v1.0.0\n`);
     const r = repo.fw(['ext', 'remove', 'ui']);
     assert.equal(r.code, 1);
     assert.match(r.err, /design needs the ui extension: remove it first/);
@@ -223,7 +223,7 @@ describe('the design extension', () => {
     approvedFeature(repo);
     assert.equal(repo.fw(['ext', 'add', 'ui']).code, 2);
     const config = JSON.parse(repo.read('.feature-workflow/config.json'));
-    repo.write('.feature-workflow/config.json', JSON.stringify({ ...config, extensions: { ui: { version: '1.0.0' }, design: { version: '1.0.0' } } }));
+    repo.write('.feature-workflow/config.json', JSON.stringify({ ...config, extensions: { ui: { version: '1.0.0' }, design: { version: VERSION } } }));
     const d = repo.fw(['design', 'init', '--dir', 'ui/design']);
     assert.equal(d.code, 2);
     assert.match(d.err, /config\.json is locked \(a feature is approved\): only the human sets the design system's "dir" in it/);
@@ -300,7 +300,7 @@ describe('fw design', () => {
     const other = designRepo();
     try {
       assert.equal(other.fw(['design', 'init', '--dir', 'ui/design/']).code, 0);
-      assert.deepEqual(JSON.parse(other.read('.feature-workflow/config.json')).extensions.design, { version: '1.0.0', dir: 'ui/design' });
+      assert.deepEqual(JSON.parse(other.read('.feature-workflow/config.json')).extensions.design, { version: VERSION, dir: 'ui/design' });
       assert.ok(other.read('ui/design/DESIGN.md'));
       assert.match(other.fw(['design', 'init', '--dir', 'elsewhere']).err, /already in ui\/design/);
       assert.match(other.fw(['design', 'init', '--dir', '../out']).err, /is a folder in the repository/);
@@ -308,7 +308,7 @@ describe('fw design', () => {
       other.cleanup();
     }
     repo.fw(['design', 'init', '--targets', 'swiftui:App/DS']);
-    assert.deepEqual(JSON.parse(repo.read('.feature-workflow/config.json')).extensions.design, { version: '1.0.0' });
+    assert.deepEqual(JSON.parse(repo.read('.feature-workflow/config.json')).extensions.design, { version: VERSION });
     const doc = repo.read('docs/design/DESIGN.md');
     assert.match(doc, /^- \*\*swiftui:\*\* `App\/DS`$/m);
     assert.match(doc, /^\| `\*\*\/\*\.swift` \| `.*UIColor/m);
@@ -533,6 +533,6 @@ describe('fw design', () => {
     delete config.extensions.design;
     repo.write('.feature-workflow/config.json', JSON.stringify(config));
     repo.commit('drop design');
-    assert.match(repo.fw(['check']).out, /"extensions" was \{"ui":\{"version":"1\.0\.0"\},"design":\{"version":"1\.0\.0"\}\} on main, is \{"ui":\{"version":"1\.0\.0"\}\} here/);
+    assert.match(repo.fw(['check']).out, new RegExp(`"extensions" was \\{"ui":\\{"version":"1\\.0\\.0"\\},"design":\\{"version":"${VERSION.replace(/\./g, '\\.')}"\\}\\} on main, is \\{"ui":\\{"version":"1\\.0\\.0"\\}\\} here`));
   });
 });

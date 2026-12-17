@@ -1,5 +1,5 @@
 {
   "name": "fw-design",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "feature-workflow's design extension: the design skill and the human's /fw-design:design-approve and /fw-design:design-reopen. Needs the feature-workflow plugin and, in the project, fw ext add design."
 }
