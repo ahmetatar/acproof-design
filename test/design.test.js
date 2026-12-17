@@ -381,13 +381,14 @@ describe('fw design', () => {
     ready();
     repo.write('App/DS/DesignTokens.swift', `${repo.read('App/DS/DesignTokens.swift')}// tweak\n`);
     repo.write('App/Home.swift', 'VStack(spacing: DS.Spacing.md) {\n  Text("a").foregroundStyle(.red)\n  Text("b").padding(16)\n  Text("c").padding()\n}\n');
-    repo.write('web/a.css', '.a { color: var(--color-text-primary); }\n.b { margin: 12px; }\n');
+    repo.write('web/a.css', '.a { color: var(--color-text-primary); font-size: var(--typography-body-font-size); }\n.b { margin: 12px; }\n.c { font-weight: 700; }\n');
     const l = repo.fw(['design', 'lint']);
     assert.equal(l.code, 1);
     assert.match(l.err, /App\/DS\/DesignTokens\.swift does not match docs\/design\/tokens\.json: run fw design build/);
     assert.match(l.err, /App\/Home\.swift:2: .* a system color/);
     assert.match(l.err, /App\/Home\.swift:3: .* a raw spacing/);
     assert.match(l.err, /web\/a\.css:2: /);
+    assert.match(l.err, /web\/a\.css:3: .* a raw font/);
     assert.doesNotMatch(l.err, /App\/Home\.swift:[14]:|web\/a\.css:1:/);
   });
 

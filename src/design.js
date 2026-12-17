@@ -62,7 +62,7 @@ export const TARGETS = {
     generate: css,
     forbidden: [
       ['**/*.{css,scss,sass,less}', String.raw`:[^;{}]*#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(`, 'a raw color: use var(--color-…)'],
-      ['**/*.{css,scss,sass,less}', String.raw`\bfont-(?:size|weight|family)\s*:\s*(?!var\(|inherit)`, 'a raw font: use the typography variables'],
+      ['**/*.{css,scss,sass,less}', String.raw`\bfont-(?:size|weight|family)\s*:(?!\s*(?:var\(|inherit))`, 'a raw font: use the typography variables'],
       ['**/*.{css,scss,sass,less}', String.raw`\b(?:margin|padding|gap|row-gap|column-gap|border-radius)[a-z-]*\s*:[^;{}]*\b[0-9.]*[1-9][0-9.]*(?:px|rem|em)\b`, 'a raw spacing or radius: use var(--spacing-…) / var(--radius-…)'],
       ['**/*.{js,jsx,ts,tsx,vue,svelte,html}', String.raw`['"\x60]#[0-9a-fA-F]{3,8}['"\x60]|\b(?:rgba?|hsla?)\(\s*\d`, 'a raw color: use the CSS variables'],
       ['**/*.{js,jsx,ts,tsx,vue,svelte,html}', String.raw`\b[a-z][a-z-]*-\[(?:#|\d)`, 'a Tailwind arbitrary value: use a token'],
