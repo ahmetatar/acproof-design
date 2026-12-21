@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { TARGETS, defaultForbidden, designSchema, globRegex, parseDesign, tokenRefs } from '../src/design.js';
 import { contrastRatio, loadTokens } from '../src/tokens.js';
-import { VERSION, addFeature, approvedFeature, bashThroughHook, formatCard, hookInput, loadProject, makeRepo, tmd } from './acproof.js';
+import { ACPROOF_ROOT, VERSION, addFeature, approvedFeature, bashThroughHook, formatCard, hookInput, loadProject, makeRepo, tmd } from './acproof.js';
 
 describe('tokens', () => {
   const load = (obj) => loadTokens(JSON.stringify(obj));
@@ -501,6 +504,28 @@ describe('acproof design', () => {
     assert.equal(hook('Bash', { command: 'acproof design reopen' }).code, 2);
     assert.equal(hook('Bash', { command: 'acproof design lint' }).code, 0);
     assert.equal(hook('Edit', { file_path: `${repo.dir}/App/Home.swift` }).code, 0);
+  });
+
+  it('the human\'s slash commands exit 0 with the output and acproof\'s exit code, so a refusal reaches the agent', () => {
+    const dir = new URL('../commands/', import.meta.url).pathname;
+    const files = readdirSync(dir).filter((f) => f.endsWith('.md')).sort();
+    assert.deepEqual(files, ['design-approve.md', 'design-reopen.md']);
+    for (const f of files) {
+      const text = readFileSync(join(dir, f), 'utf8');
+      const line = text.match(/^!`(.+)`$/m)?.[1];
+      const m = line?.match(/^(acproof design [a-z]+) \$ARGUMENTS 2>&1; echo "exit \$\?"$/);
+      assert.ok(m, `${f}: ${line}`);
+      assert.equal(text.match(/^allowed-tools: (.+)$/m)?.[1], `Bash(${m[1]}:*), Bash(echo:*)`, f);
+      // run as Claude Code runs it: by the shell, acproof on PATH; nothing to approve or reopen yet, so both refuse
+      const r = spawnSync('sh', ['-c', line.replace('$ARGUMENTS', '')], {
+        cwd: repo.dir,
+        encoding: 'utf8',
+        env: { ...process.env, ACPROOF_LOOP: '', CLAUDE_CONFIG_DIR: repo.claudeConfig, PATH: `${join(ACPROOF_ROOT, 'bin')}:${process.env.PATH}` },
+      });
+      assert.equal(r.status, 0, f);
+      assert.equal(r.stderr, '', f);
+      assert.match(r.stdout, /^acproof design: [\s\S]*(no DESIGN\.md|not approved)[\s\S]*\nexit 1\n$/, `${f}: ${r.stdout}`);
+    }
   });
 
   it('check fails on a raw value or a changed design file, and lists a design re-approval after code', () => {

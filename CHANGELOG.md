@@ -6,6 +6,12 @@ the fw-design plugin, are in the git history.
 
 ## [Unreleased]
 
+### Fixed
+
+- A refusal from `/acproof-design:design-approve` or `design-reopen` reaches the human: the command passes acproof's
+  output and exit code to the agent, which says why and what to do, where Claude Code used to abort it with a bare
+  "Shell command failed".
+
 ## [2.0.0] - 2026-12-17
 
 ### Changed
