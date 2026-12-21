@@ -1,5 +1,5 @@
 {
   "name": "acproof-design",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "acproof's design extension: the design skill and the human's /acproof-design:design-approve and /acproof-design:design-reopen. Needs the acproof plugin and, in the project, acproof ext add design."
 }

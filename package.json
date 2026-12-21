@@ -1,6 +1,6 @@
 {
   "name": "@acproof/design",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "acproof's design extension: a design system the human locks, code generated from its tokens, raw values refused.",
   "keywords": [
     "acproof",

@@ -6,6 +6,8 @@ the fw-design plugin, are in the git history.
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-21
+
 ### Fixed
 
 - A refusal from `/acproof-design:design-approve` or `design-reopen` reaches the human: the command passes acproof's
